@@ -10,7 +10,8 @@ struct read_result {
 
 typedef struct {
     size_t id;
-    char *name;
+    char **func;
+    char *path;
     uint32_t load;
     pid_t pid;
 } Partition;

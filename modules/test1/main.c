@@ -1,7 +1,10 @@
 #include <stdio.h>
+#include <stdint.h>
 
-void test1(void) {
-    while(1) {
-        printf("Test1\n");
+int main(void) {
+    for ( uint64_t i = 0; ; i++ ) {
+        printf("Test1: %lu\n", i);
     }
+
+    return 0;
 }   

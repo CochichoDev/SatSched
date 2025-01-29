@@ -4,7 +4,7 @@ RM=rm
 SRCDIR:=src
 BINDIR:=bin
 INCLUDEDIR:=include cJSON
-LIBDIR:=cJSON $(wildcard modules/*)
+LIBDIR:=cJSON
 
 TARGET:=satsched
 
@@ -16,7 +16,7 @@ OBJs:=$(foreach src,$(SRCs),$(patsubst $(SRCDIR)/%.c,$(BINDIR)/%.o,$(src)))
 all: $(TARGET)
 
 $(TARGET): $(OBJs)
-	$(CC) $(foreach libdir,$(LIBDIR),-L$(libdir)) $^ -o $(BINDIR)/$@  -lmodule -l:libcjson.a
+	$(CC) $(foreach libdir,$(LIBDIR),-L$(libdir)) $^ -o $(BINDIR)/$@  -l:libcjson.a
 
 $(BINDIR)/%.o: $(SRCDIR)/%.c
 	$(CC) -Wall $(foreach includedir,$(INCLUDEDIR),-I$(includedir)) -g -c $< -o $@

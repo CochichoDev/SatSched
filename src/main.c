@@ -4,6 +4,7 @@
 #include <bits/types/struct_timeval.h>
 #include <dlfcn.h>
 #include <signal.h>
+#include <stddef.h>
 #include <stdlib.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -109,16 +110,37 @@ void parse_JSON(const char *pathJSON) {
 
         cJSON_ArrayForEach(partition, partitions) {
             parts.partitions = realloc(parts.partitions, sizeof(Partition)*(parts.num+1));
+            parts.partitions[parts.num].func = NULL;
             const cJSON *id = cJSON_GetObjectItem(partition, "id");
             if ( cJSON_IsNumber(id) ) {
                 parts.partitions[parts.num].id = id->valueint;
                 printf("ID: %ld\n", parts.partitions[parts.num].id);
             }
             const cJSON *function = cJSON_GetObjectItem(partition, "function");
-            if ( cJSON_IsString(function) ) {
-                parts.partitions[parts.num].name = malloc(strlen(function->valuestring) + 1);
-                strcpy(parts.partitions[parts.num].name, function->valuestring);
-                printf("Function: %s\n", parts.partitions[parts.num].name);
+            if ( cJSON_IsArray(function) ) {
+                const cJSON *string;
+                size_t num = 0;
+                printf("Function: \n");
+                cJSON_ArrayForEach(string, function) {
+                    parts.partitions[parts.num].func = realloc(
+                        parts.partitions[parts.num].func, (num+2)*sizeof(char*));
+                        
+                    if ( cJSON_IsString(string) ) {
+                        parts.partitions[parts.num].func[num] = malloc(strlen(string->valuestring) + 1);
+                        strcpy(parts.partitions[parts.num].func[num], string->valuestring);
+                        printf("%s ", parts.partitions[parts.num].func[num]);
+                    }
+                    num++;
+                }
+                parts.partitions[parts.num].func[num] = NULL;
+            
+                printf("\n");
+            }
+            const cJSON *path = cJSON_GetObjectItem(partition, "path");
+            if ( cJSON_IsString(path) ) {
+                parts.partitions[parts.num].path = malloc(strlen(path->valuestring) + 1);
+                strcpy(parts.partitions[parts.num].path, path->valuestring);
+                printf("Path: %s\n", parts.partitions[parts.num].path);
             }
             const cJSON *load = cJSON_GetObjectItem(partition, "load");
             if ( cJSON_IsNumber(load) ) {
@@ -127,7 +149,6 @@ void parse_JSON(const char *pathJSON) {
             }
             parts.num++;
         }
-
     }
     cJSON_Delete(parsedData);
 
@@ -139,15 +160,9 @@ int main(int argc, char **argv) {
     parse_JSON(argv[1]);
 
     for ( size_t i = 0; i < parts.num; i++ ) {
-        char filename[50];
-        sprintf(filename, "modules/%s/libmodule.so", parts.partitions[i].name);
-
-        void *moduleHandle = dlopen(filename, RTLD_NOW);
-        void (*funcPtr)(void) = dlsym(moduleHandle, parts.partitions[i].name);
-
         parts.partitions[i].pid = fork();
         if ( parts.partitions[i].pid == 0 ) {
-            funcPtr();
+            execv(parts.partitions[i].path, parts.partitions[i].func);
             return 0;
         } else {
             kill(parts.partitions[i].pid, SIGSTOP);

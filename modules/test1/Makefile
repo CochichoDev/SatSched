@@ -2,10 +2,10 @@ CC=gcc
 
 .PHONY: all
 
-all: libmodule.so
+all: module
 
-libmodule.so: module.o
-	$(CC) $^ -shared -o $@
+module: module.o
+	$(CC) $^ -o $@
 
 module.o: main.c
-	$(CC) -fPIC -c -Wall $< -o $@
+	$(CC) -c -Wall $< -o $@

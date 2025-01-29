@@ -1,17 +1,25 @@
 {
     "system": "Satellite",
     "freq": 500.0,
-    "period": 5,
+    "period": 0.05,
     "partitions": [
         {
             "id": 0,
-            "function": "test1",
-            "load": 10
+            "function": ["module"],
+            "path": "modules/test1/module",
+            "load": 30
         },
         {
             "id": 1,
-            "function": "test2",
-            "load": 90
+            "function": ["module"],
+            "path": "modules/test2/module",
+            "load": 50
+        },
+        {
+            "id": 2,
+            "function": ["module"],
+            "path": "modules/test3/module",
+            "load": 20
         }
     ]
 }
