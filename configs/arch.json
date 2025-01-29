@@ -6,19 +6,19 @@
         {
             "id": 0,
             "function": ["module"],
-            "path": "modules/test1/module",
+            "path": "examples/test1/module",
             "load": 30
         },
         {
             "id": 1,
             "function": ["module"],
-            "path": "modules/test2/module",
+            "path": "examples/test2/module",
             "load": 50
         },
         {
             "id": 2,
             "function": ["module"],
-            "path": "modules/test3/module",
+            "path": "examples/test3/module",
             "load": 20
         }
     ]

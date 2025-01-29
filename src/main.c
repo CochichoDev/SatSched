@@ -162,10 +162,13 @@ int main(int argc, char **argv) {
     for ( size_t i = 0; i < parts.num; i++ ) {
         parts.partitions[i].pid = fork();
         if ( parts.partitions[i].pid == 0 ) {
-            execv(parts.partitions[i].path, parts.partitions[i].func);
-            return 0;
+            kill(getpid(), SIGSTOP);
+            if ( execv(parts.partitions[i].path, parts.partitions[i].func) == -1 ) {
+                perror("Error executing application");
+                printf("At %s\n", parts.partitions[i].path);
+                return -1;
+            }
         } else {
-            kill(parts.partitions[i].pid, SIGSTOP);
             printf("Launched the partition: %ld\n", i);
         }
     }
