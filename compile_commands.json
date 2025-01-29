@@ -1,0 +1,18 @@
+[
+  {
+    "arguments": [
+      "/usr/bin/gcc",
+      "-Wall",
+      "-Iinclude",
+      "-IcJSON",
+      "-g",
+      "-c",
+      "-o",
+      "bin/main.o",
+      "src/main.c"
+    ],
+    "directory": "/home/disc/d.da-rosa/Documents/CycleCTR",
+    "file": "/home/disc/d.da-rosa/Documents/CycleCTR/src/main.c",
+    "output": "/home/disc/d.da-rosa/Documents/CycleCTR/bin/main.o"
+  }
+]

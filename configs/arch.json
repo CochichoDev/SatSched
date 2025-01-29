@@ -1,0 +1,17 @@
+{
+    "system": "Satellite",
+    "freq": 500.0,
+    "period": 5,
+    "partitions": [
+        {
+            "id": 0,
+            "function": "test1",
+            "load": 10
+        },
+        {
+            "id": 1,
+            "function": "test2",
+            "load": 90
+        }
+    ]
+}
