@@ -22,6 +22,7 @@ Install satsched with make
 
 ```bash
 cd satsched
+mkdir bin
 make
 ```
     
