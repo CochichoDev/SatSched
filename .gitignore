@@ -1,2 +1,3 @@
 .cache/*
 bin/*
+injections/custom_func.so

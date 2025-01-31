@@ -5,21 +5,9 @@
     "partitions": [
         {
             "id": 0,
-            "function": ["module"],
-            "path": "examples/test1/module",
-            "load": 30
-        },
-        {
-            "id": 1,
-            "function": ["module"],
-            "path": "examples/test2/module",
-            "load": 50
-        },
-        {
-            "id": 2,
-            "function": ["module"],
-            "path": "examples/test3/module",
-            "load": 20
+            "function": ["iinit.py"],
+            "path": "examples/iinit.py",
+            "load": 100
         }
     ]
 }

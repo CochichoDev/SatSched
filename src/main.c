@@ -10,6 +10,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <sys/time.h>
+#include <sys/wait.h>
 #include <time.h>
 #include <unistd.h>
 
@@ -19,6 +20,9 @@
 
 #define TRUE 1
 #define FALSE 0
+
+static uint8_t REAL_TIME = 0;
+
 
 size_t calculate_number_of_cycles(double freq, double period, double frac) {
     return (freq * 1e6 * period * (frac/100.0));
@@ -34,29 +38,36 @@ void set_partition_timer() {
     setitimer(CLOCK_REALTIME, &timer, NULL);
 }
 
-void partition_switch(int sig) {
+void stop_partition(int sig) {
     stop_cycles_perf_ctr(cycles_fd);
     kill(parts.partitions[activePartition].pid, SIGSTOP);
-    activePartition = (activePartition + 1) % parts.num;
+    parts.partitions[activePartition].status = STOP;
 
     struct read_result result;
     read(cycles_fd, &result, sizeof(struct read_result));
     printf("Number of cycles counted: %lu\n", result.value);
     close(cycles_fd);
+}
+
+void partition_switch(int sig) {
+    if ( parts.partitions[activePartition].status == RUNNING ) {
+        stop_partition(sig);
+    }
+
+    printf("Changing partition... %ld->", activePartition);
+    activePartition = (activePartition + 1) % parts.num;
+    printf("%ld\n", activePartition);
+
     cycles_fd = open_cycles_perf_ctr(
         parts.partitions[activePartition].pid, 
         calculate_number_of_cycles(parts.freq, parts.period, parts.partitions[activePartition].load)
     );
 
-    sigset_t wait_set;
-    sigemptyset(&wait_set);
-    sigaddset(&wait_set, SIGALRM);
-
-    int received_signal;
-    sigwait(&wait_set, &received_signal);
-
-    set_partition_timer();
+    if ( REAL_TIME ) {
+        set_partition_timer();
+    }
     start_cycles_perf_ctr(cycles_fd);
+    parts.partitions[activePartition].status = RUNNING;
     kill(parts.partitions[activePartition].pid, SIGCONT);
 }
 
@@ -151,7 +162,6 @@ void parse_JSON(const char *pathJSON) {
         }
     }
     cJSON_Delete(parsedData);
-
 }
 
 int main(int argc, char **argv) {
@@ -159,42 +169,64 @@ int main(int argc, char **argv) {
 
     parse_JSON(argv[1]);
 
+    REAL_TIME = 1;
+    if ( argc > 2 ) {
+        setenv("LD_PRELOAD", argv[2], 1);
+        REAL_TIME = 0;
+    }
+
+    if ( !REAL_TIME ) {
+        char freq[10];
+        sprintf(freq, "%f", parts.freq);
+        setenv("TARGET_FREQ", freq, 1);
+    }
+
     for ( size_t i = 0; i < parts.num; i++ ) {
         parts.partitions[i].pid = fork();
         if ( parts.partitions[i].pid == 0 ) {
             kill(getpid(), SIGSTOP);
-            if ( execv(parts.partitions[i].path, parts.partitions[i].func) == -1 ) {
+            if ( execve(parts.partitions[i].path, parts.partitions[i].func, __environ) == -1 ) {
                 perror("Error executing application");
                 printf("At %s\n", parts.partitions[i].path);
                 return -1;
             }
         } else {
             printf("Launched the partition: %ld\n", i);
+            parts.partitions[i].status = STOP;
         }
     }
 
     activePartition = 0;
 
-    sigset_t mask;
-    sigemptyset(&mask);
-    sigaddset(&mask, SIGALRM);
-    sigprocmask(SIG_BLOCK, &mask, NULL);
+    struct sigaction stop_action = {
+        .sa_handler = stop_partition,
+        .sa_flags = SA_RESTART
+    };
 
     struct sigaction switch_action = {
         .sa_handler = partition_switch,
         .sa_flags = SA_RESTART
     };
 
-    sigaction(SIGIO, &switch_action, NULL);
+    if ( REAL_TIME ) {
+        sigaction(SIGALRM, &switch_action, NULL);
+        sigaction(SIGIO, &stop_action, NULL);
+    } else {
+        sigaction(SIGIO, &switch_action, NULL);
+    }
 
+    waitpid(parts.partitions[activePartition].pid, NULL, WUNTRACED);
     cycles_fd = open_cycles_perf_ctr(
         parts.partitions[activePartition].pid, 
         calculate_number_of_cycles(parts.freq, parts.period, parts.partitions[activePartition].load)
     );
 
-    set_partition_timer();
+    if ( REAL_TIME ) {
+        set_partition_timer();
+    }
     
     start_cycles_perf_ctr(cycles_fd);
+    parts.partitions[activePartition].status = RUNNING;
     kill(parts.partitions[activePartition].pid, SIGCONT);
 
     while (1) {
