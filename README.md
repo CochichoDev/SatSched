@@ -29,7 +29,7 @@ make
 ## Usage/Examples
 Configure the architecture in JSON.
 
-The following example describes a satellite architecture with a execution frequency of 500MHz and a effective period of 200ms. There are 4 partitions in total:
+The following example describes a satellite architecture with a execution frequency of *500MHz* and a effective period of *200ms*. There are *4* partitions in total:
 ```JSON
 {
     "system": "Satellite",
