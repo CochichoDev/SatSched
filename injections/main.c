@@ -7,6 +7,7 @@
 #include <string.h>
 #include <sys/ioctl.h>
 #include <sys/syscall.h>
+#include <time.h>
 #include <linux/perf_event.h>
 #include <x86intrin.h>
 #include <unistd.h>
@@ -43,7 +44,7 @@ int wait_cycles(uint64_t seconds, uint64_t useconds, uint64_t nseconds) {
     double freq = strtod(getenv("TARGET_FREQ"), NULL);
     
     // Convert sleep time to target cycle count
-    uint64_t target_cycles = (freq * seconds * 1e6) + (freq * useconds) + (freq * nseconds / 1e3);
+    uint64_t target_cycles = (freq * seconds * 1e6) + (freq * useconds) + (((double) freq / 1e3) * nseconds);
 
     // Read initial TSC value
     uint64_t start_cycles = __rdtsc();
@@ -76,7 +77,18 @@ unsigned int sleep(unsigned int seconds) {
 }
 
 int clock_nanosleep(clockid_t clockid, int flags, const struct timespec *request, struct timespec *remain) {
-    return wait_cycles(request->tv_sec, 0, request->tv_nsec);
+    if ( flags == TIMER_ABSTIME ) {
+        struct timespec start;
+        clock_gettime(CLOCK_MONOTONIC, &start);
+        int64_t sec = request->tv_sec - start.tv_sec;
+        int64_t nsec = request->tv_nsec - start.tv_nsec;
+        if ( nsec < 0 ) {
+            nsec += 1e9;
+            sec -= 1;
+        }
+
+        return wait_cycles(sec, 0, nsec);
+    }
 
     int (*og_clock_nanosleep)(clockid_t, int, const struct timespec *, struct timespec *) =
         dlsym(RTLD_NEXT, "clock_nanosleep");

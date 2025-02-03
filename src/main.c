@@ -21,8 +21,9 @@
 #define TRUE 1
 #define FALSE 0
 
-static uint8_t REAL_TIME = 0;
+#define DEBUG
 
+static uint8_t REAL_TIME = 0;
 
 size_t calculate_number_of_cycles(double freq, double period, double frac) {
     return (freq * 1e6 * period * (frac/100.0));
