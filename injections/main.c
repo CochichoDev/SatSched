@@ -8,8 +8,10 @@
 #include <sys/ioctl.h>
 #include <sys/syscall.h>
 #include <linux/perf_event.h>
+#include <x86intrin.h>
 #include <unistd.h>
 
+/*
 int open_perf_event_for_ref_cycles() {
     struct perf_event_attr attr;
     memset(&attr, 0, sizeof(attr));
@@ -20,7 +22,7 @@ int open_perf_event_for_ref_cycles() {
     attr.exclude_kernel = 1; // Ignore kernel cycles
 
     // Open the perf event for monitoring ref-cycles
-    int fd = syscall(SYS_perf_event_open, &attr, getpid(), -1, -1, 0);
+    int fd = syscall(SYS_perf_event_open, &attr, 0, -1, -1, 0);
     if (fd == -1) {
         perror("Error opening perf event");
         return -1;
@@ -30,29 +32,32 @@ int open_perf_event_for_ref_cycles() {
     ioctl(fd, PERF_EVENT_IOC_ENABLE, 0);
     return fd;
 }
+*/
 
 int wait_cycles(uint64_t seconds, uint64_t useconds, uint64_t nseconds) {
+    #ifdef DEBUG
     printf("Start sleeping...\n");
+    #endif
+
+    // Get target CPU frequency in Hz
     double freq = strtod(getenv("TARGET_FREQ"), NULL);
-    uint64_t target_cycles = (freq * 1e6 * seconds) + (((double) freq) * useconds) + (((double) freq / 1e3) * nseconds);
+    
+    // Convert sleep time to target cycle count
+    uint64_t target_cycles = (freq * seconds * 1e6) + (freq * useconds) + (freq * nseconds / 1e3);
 
-    int fd = open_perf_event_for_ref_cycles();
-    if (fd == -1) {
-        return -1;  // Return error if perf event cannot be opened
-    }
+    // Read initial TSC value
+    uint64_t start_cycles = __rdtsc();
+    uint64_t current_cycles;
 
-    uint64_t start_cycles, current_cycles;
-    read(fd, &start_cycles, sizeof(start_cycles));  // Initial read to start counting
-
-    // Busy-wait loop to simulate sleep based on ref-cycles
+    // Busy-wait loop to reach target cycles
     do {
-        read(fd, &current_cycles, sizeof(current_cycles));  // Periodically check the current ref-cycles
-    } while (current_cycles - start_cycles < target_cycles);  // Continue until target cycles are reached
+        current_cycles = __rdtsc();
+    } while ((current_cycles - start_cycles) < target_cycles);
 
-    // Disable and close the perf event
-    ioctl(fd, PERF_EVENT_IOC_DISABLE, 0);
-    close(fd);
+    #ifdef DEBUG
     printf("Stop sleeping...\n");
+    #endif
+
     return 0;
 }
 

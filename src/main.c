@@ -45,7 +45,9 @@ void stop_partition(int sig) {
 
     struct read_result result;
     read(cycles_fd, &result, sizeof(struct read_result));
+    #ifdef DEBUG
     printf("Number of cycles counted: %lu\n", result.value);
+    #endif
     close(cycles_fd);
 }
 
@@ -54,9 +56,13 @@ void partition_switch(int sig) {
         stop_partition(sig);
     }
 
+    #ifdef DEBUG
     printf("Changing partition... %ld->", activePartition);
+    #endif
     activePartition = (activePartition + 1) % parts.num;
+    #ifdef DEBUG
     printf("%ld\n", activePartition);
+    #endif
 
     cycles_fd = open_cycles_perf_ctr(
         parts.partitions[activePartition].pid, 
@@ -191,7 +197,6 @@ int main(int argc, char **argv) {
                 return -1;
             }
         } else {
-            printf("Launched the partition: %ld\n", i);
             parts.partitions[i].status = STOP;
         }
     }

@@ -15,4 +15,5 @@ if __name__ == "__main__":
         signal.signal(sig, shutdown)
 
     while is_running:
-        time.sleep(0.5)
+        time.sleep(1)
+        print("Hello")
