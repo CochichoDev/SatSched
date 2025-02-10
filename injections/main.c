@@ -1,6 +1,7 @@
 #define _GNU_SOURCE
 
 #include <dlfcn.h>
+#include <fcntl.h>
 #include <stdlib.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -12,52 +13,100 @@
 #include <x86intrin.h>
 #include <unistd.h>
 
-/*
-int open_perf_event_for_ref_cycles() {
-    struct perf_event_attr attr;
-    memset(&attr, 0, sizeof(attr));
-    attr.type = PERF_TYPE_HARDWARE;
-    attr.size = sizeof(attr);
-    attr.config = PERF_COUNT_HW_REF_CPU_CYCLES; // Select ref-cycles
-    attr.disabled = 1;  // Start disabled
-    attr.exclude_kernel = 1; // Ignore kernel cycles
+#define CGROUP_PATH     "/sys/fs/cgroup/satsched/cgroup.procs"
 
-    // Open the perf event for monitoring ref-cycles
-    int fd = syscall(SYS_perf_event_open, &attr, 0, -1, -1, 0);
-    if (fd == -1) {
-        perror("Error opening perf event");
-        return -1;
+//#define DEBUG
+
+struct cntrs {
+    pid_t pid[20];
+    int fd[20];
+    size_t num;
+} cntr;
+
+void open_perf_event_for_cycles() {
+    FILE *cgroup_fp = fopen(CGROUP_PATH, "r");
+    if ( !cgroup_fp ) {
+        perror("Error opening satsched cgroup");
+        exit(1);
     }
 
-    // Enable the perf event
-    ioctl(fd, PERF_EVENT_IOC_ENABLE, 0);
-    return fd;
+    struct perf_event_attr attr;
+    memset(&attr, 0, sizeof(attr));
+    attr.cgroup = 1;
+    attr.type = PERF_TYPE_HARDWARE;
+    attr.size = sizeof(attr);
+    attr.config = PERF_COUNT_HW_CPU_CYCLES; // Select ref-cycles
+    attr.disabled = 1;  // Start disabled
+    attr.exclude_kernel = 1; // Ignore kernel cycles
+    attr.exclude_hv = 1; // Ignore hypervisor cycles
+
+    pid_t pid;
+    while ( fscanf(cgroup_fp, "%d", &pid) != EOF ) {
+        cntr.pid[cntr.num] = pid;
+        cntr.fd[cntr.num] = syscall(SYS_perf_event_open, &attr, pid, -1, -1, 0);
+
+        if (cntr.fd[cntr.num] == -1) {
+            perror("Error opening perf event on a partition");
+            exit(1);
+        }
+
+        cntr.num++;
+    }
+
+    for ( size_t idx = 0 ; idx < cntr.num ; idx++ ) {
+        ioctl(cntr.fd[idx], PERF_EVENT_IOC_RESET, 0);
+        ioctl(cntr.fd[idx], PERF_EVENT_IOC_ENABLE, 0);
+    }
+
+    fclose(cgroup_fp);
 }
-*/
+
+uint64_t read_perf_event_cycles() {
+    uint64_t cycles = 0;
+
+    uint64_t buf_cycles = 0;
+    for ( size_t idx = 0 ; idx < cntr.num ; idx++ ) {
+        read(cntr.fd[idx], &buf_cycles, sizeof(buf_cycles));
+        cycles += buf_cycles;
+    }
+
+    return cycles;
+}
+
+void close_perf_event_for_cycles() {
+    for ( size_t idx = 0 ; idx < cntr.num ; idx++ ) {
+        close(cntr.fd[idx]);
+    }
+    cntr.num = 0;
+}
 
 int wait_cycles(uint64_t seconds, uint64_t useconds, uint64_t nseconds) {
-    #ifdef DEBUG
-    printf("Start sleeping...\n");
-    #endif
-
-    // Get target CPU frequency in Hz
+    // Get target CPU frequency in MHz
     double freq = strtod(getenv("TARGET_FREQ"), NULL);
     
     // Convert sleep time to target cycle count
     uint64_t target_cycles = (freq * seconds * 1e6) + (freq * useconds) + (((double) freq / 1e3) * nseconds);
 
+    open_perf_event_for_cycles();
+
     // Read initial TSC value
-    uint64_t start_cycles = __rdtsc();
+    uint64_t start_cycles = read_perf_event_cycles();
     uint64_t current_cycles;
+
+    #ifdef DEBUG
+    printf("Start sleeping for %lu...\n", target_cycles);
+    #endif
 
     // Busy-wait loop to reach target cycles
     do {
-        current_cycles = __rdtsc();
+        current_cycles = read_perf_event_cycles();
     } while ((current_cycles - start_cycles) < target_cycles);
 
     #ifdef DEBUG
-    printf("Stop sleeping...\n");
+    printf("Stop sleeping (%lu cycles)...\n", current_cycles - start_cycles);
     #endif
+
+    close_perf_event_for_cycles();
 
     return 0;
 }

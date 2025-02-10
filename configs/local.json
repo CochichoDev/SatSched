@@ -1,0 +1,31 @@
+{
+    "system": "Satellite",
+    "freq": 2000.0,
+    "period": 0.2,
+    "partitions": [
+        {
+            "id": 0,
+            "function": ["iinit.py"],
+            "path": "./examples/iinit.py",
+            "load": 70
+        },
+        {
+            "id": 1,
+            "function": ["load","load 1"],
+            "path": "./examples/load",
+            "load": 10
+        },
+        {
+            "id": 2,
+            "function": ["load","load 2"],
+            "path": "./examples/load",
+            "load": 10
+        },
+        {
+            "id": 3,
+            "function": ["load","load 3"],
+            "path": "./examples/load",
+            "load": 10
+        }
+    ]
+}

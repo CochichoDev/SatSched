@@ -11,10 +11,10 @@ int open_cycles_perf_ctr(pid_t pid, size_t cyclesThreshold) {
         .type = PERF_TYPE_HARDWARE,
         .read_format = 0,
         .size = sizeof(struct perf_event_attr),
-        .config = PERF_COUNT_HW_REF_CPU_CYCLES,
+        .config = PERF_COUNT_HW_CPU_CYCLES,
         .sample_period = cyclesThreshold,
         .disabled = 1,
-        .exclude_kernel = 0,    // Count kernel mode cycles
+        .exclude_kernel = 1,    // Count kernel mode cycles
         .exclude_hv = 1         // Exclude hypervisor cycles
     };
 

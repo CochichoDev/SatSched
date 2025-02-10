@@ -3,13 +3,16 @@
 #include <bits/types/sigset_t.h>
 #include <bits/types/struct_timeval.h>
 #include <dlfcn.h>
+#include <fcntl.h>
 #include <signal.h>
 #include <stddef.h>
 #include <stdlib.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
+#include <sys/stat.h>
 #include <sys/time.h>
+#include <sys/types.h>
 #include <sys/wait.h>
 #include <time.h>
 #include <unistd.h>
@@ -21,9 +24,44 @@
 #define TRUE 1
 #define FALSE 0
 
-#define DEBUG
+//#define DEBUG
+
+#define CGROUP_PATH     "/sys/fs/cgroup/satsched"
+#define CGROUP_PROCS    CGROUP_PATH"/cgroup.procs"
 
 static uint8_t REAL_TIME = 0;
+
+void create_cgroup() {
+    if ( mkdir(CGROUP_PATH, 0775) ) {
+        perror("Error creating cgroup directory");
+        exit(1);
+    }
+
+    FILE *fp = fopen(CGROUP_PATH"/cgroup.subtree_control", "w");
+    if ( !fp ) {
+        perror("Error opening cgroup controller file");
+    }
+    fprintf(fp, "+cpu\n");
+    fclose(fp);
+}
+
+void add_process_to_cgroup(pid_t pid) {
+    int fd = open(CGROUP_PROCS, O_WRONLY | O_CREAT);
+
+    if ( fd == -1 ) {
+        perror("Error opening cgroup.procs file");
+    }
+
+    char buf[16];
+    snprintf(buf, sizeof(buf), "%d", pid);
+    if ( write(fd, buf, strlen(buf)) < 0 ) {
+        perror("Error writing new pid to cgroup.procs");
+        close(fd);
+        exit(1);
+    }
+    close(fd);
+}
+
 
 size_t calculate_number_of_cycles(double freq, double period, double frac) {
     return (freq * 1e6 * period * (frac/100.0));
@@ -188,6 +226,7 @@ int main(int argc, char **argv) {
         setenv("TARGET_FREQ", freq, 1);
     }
 
+    create_cgroup();
     for ( size_t i = 0; i < parts.num; i++ ) {
         parts.partitions[i].pid = fork();
         if ( parts.partitions[i].pid == 0 ) {
@@ -199,6 +238,7 @@ int main(int argc, char **argv) {
             }
         } else {
             parts.partitions[i].status = STOP;
+            add_process_to_cgroup(parts.partitions[i].pid);
         }
     }
 
