@@ -34,6 +34,8 @@ cd satsched
 docker build -t $(tag) .
 ```
 
+This docker image will use the configuration in ***satsched/configs/arch.json*** as the configuration file.
+
 To run the docker container it's important to give it privileged permissions:
 
 ```bash
