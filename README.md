@@ -31,13 +31,13 @@ To build:
 
 ```bash
 cd satsched
-docker build -t *tag* .
+docker build -t $(tag) .
 ```
 
 To run the docker container it's important to give it privileged permissions:
 
 ```bash
-docker run --privileged -it *tag*
+docker run --privileged -it $(tag)
 ```
      
 ## Usage/Examples
