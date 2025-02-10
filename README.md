@@ -25,7 +25,21 @@ cd satsched
 mkdir bin
 make
 ```
-    
+
+A Dockerfile is available to test the scheduler in a virtualized environment (usefull due to creation of cgroup in system files).
+To build:
+
+```bash
+cd satsched
+docker build -t *tag* .
+```
+
+To run the docker container it's important to give it privileged permissions:
+
+```bash
+docker run --privileged -it *tag*
+```
+     
 ## Usage/Examples
 Configure the architecture in JSON.
 
