@@ -1,4 +1,5 @@
 #define _GNU_SOURCE
+#include <sys/types.h>
 
 #include <dlfcn.h>
 #include <fcntl.h>
@@ -18,10 +19,18 @@
 //#define DEBUG
 
 struct cntrs {
-    pid_t pid[20];
-    int fd[20];
+    pid_t pid[120];
+    int fd[120];
     size_t num;
 } cntr;
+
+/*
+__attribute__((constructor))
+void disable_buffering() {
+    setvbuf(stdout, NULL, _IONBF, 0);
+    setvbuf(stderr, NULL, _IONBF, 0);
+}
+*/
 
 void open_perf_event_for_cycles() {
     FILE *cgroup_fp = fopen(CGROUP_PATH, "r");
@@ -144,3 +153,4 @@ int clock_nanosleep(clockid_t clockid, int flags, const struct timespec *request
 
     return og_clock_nanosleep(clockid, flags, request, remain);
 }
+

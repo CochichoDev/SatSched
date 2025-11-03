@@ -1,8 +1,18 @@
 #pragma once
 
 #include <stddef.h>
+#include <stdint.h>
 #include <aio.h>
 
-int open_cycles_perf_ctr(pid_t pid, size_t cyclesThreshold);
-void start_cycles_perf_ctr(int fd);
-void stop_cycles_perf_ctr(int fd);
+typedef struct {
+    uint64_t value;
+    uint64_t time_enable;
+    uint64_t time_running;
+} ReadResult;
+
+void create_new_cycle_ctr(pid_t pid, size_t cyclesThreshold);
+void destroy_cycle_ctr();
+void start_cycle_ctr();
+void stop_cycle_ctr();
+ReadResult read_pid_cycles();
+ReadResult read_core_cycles();

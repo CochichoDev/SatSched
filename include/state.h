@@ -1,7 +1,11 @@
 #pragma once
 
+#include <sys/un.h>
+
 #include "types.h"
 
-extern int cycles_fd;
-extern Partitions parts;
-extern size_t activePartition;
+
+extern int CORE;
+extern int REAL_TIME;
+extern struct sockaddr_un server;
+extern struct timespec full_time, active_time;
